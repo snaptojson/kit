@@ -51,3 +51,11 @@ var ErrInvalid = fault.ErrInvalid
 make lint   # golangci-lint, the hardened set in .golangci.yml
 make test   # the package tests
 ```
+
+## Visibility
+
+This repository is **public on purpose**, while the five services stay private. Go resolves
+`github.com/snaptojson/kit` through the module proxy like any other dependency, so a fresh clone, a
+CI run and a Docker build need no token and no `GOPRIVATE` for it. Making it private again would
+force a credential into all four services' pipelines, and nothing here is a secret: there is no
+key, no allow-list, no endpoint — only the shape of a signature and the shape of an error.

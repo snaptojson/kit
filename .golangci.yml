@@ -100,6 +100,13 @@ linters:
     # is fmt.Sprintf: concatenation reads as arithmetic on text.
     perfsprint:
       strconcat: false
+    # G101 is a name heuristic: it fires on any identifier whose name says Secret, Token, Key or
+    # Credential, and this codebase names its header constants and span attributes exactly that
+    # way. The value is a header name or a span name, never a credential. Every other gosec rule
+    # stays on, and a site that is a deliberate design decision carries a nolint with its reason.
+    gosec:
+      excludes:
+        - G101
     # A function that no longer fits on a screen is two functions.
     funlen:
       lines: 60
@@ -135,12 +142,56 @@ linters:
       max: 8
     depguard:
       rules:
-        main:
+        # Everything this module may import. A new dependency is a deliberate edit to this
+        # list with its reason in the pull request, not a `go get` that quietly widens what the
+        # binary carries.
+        dependencies:
+          files:
+            - $all
           list-mode: strict
           allow:
             - $gostd
             - github.com/snaptojson/kit
+            - github.com/snaptojson/kit
             - github.com/go-playground/validator/v10
+        # The layering in docs/conventions.md, as a rule the linter enforces: cmd is the surface
+        # and nothing below it imports upward.
+        no-import-upward:
+          files:
+            - "**/internal/**"
+            - "!**/internal/**/internal/**"
+          deny:
+            - pkg: github.com/snaptojson/kit/cmd
+              desc: cmd is the surface; a package below it never imports upward
+        # A module declares the ports it needs; the adapter implements them. A module that
+        # imported its adapter would be unable to test without a database.
+        modules-standalone:
+          files:
+            - "**/internal/modules/**"
+            # A test may wire the real adapter to prove the module against it; production code
+            # reaches it only through the port.
+            - "!**/*_test.go"
+          deny:
+            - pkg: github.com/snaptojson/kit/internal/repository
+              desc: a module declares a port; the adapter implements it
+        # The shared infrastructure knows no domain: it is imported by everything, so it may
+        # import nothing that could import it back.
+        common-knows-no-domain:
+          files:
+            - "**/internal/common/**"
+          deny:
+            - pkg: github.com/snaptojson/kit/internal/modules
+              desc: shared infrastructure knows no domain
+            - pkg: github.com/snaptojson/kit/cmd
+              desc: shared infrastructure knows no surface
+        # A handler decodes, calls one use case and maps the outcome. It reaches the database
+        # through the module, never around it.
+        handlers-reach-no-adapter:
+          files:
+            - "**/cmd/api/handler/**"
+          deny:
+            - pkg: github.com/snaptojson/kit/internal/repository
+              desc: a handler calls a module, never an adapter
 
 formatters:
   enable:
@@ -148,8 +199,9 @@ formatters:
     - goimports
   settings:
     goimports:
-      # Third-party imports, then this module's own packages.
+      # Third-party imports, then the shared kit, then this module's own packages.
       local-prefixes:
+        - github.com/snaptojson/kit
         - github.com/snaptojson/kit
 
 issues:
