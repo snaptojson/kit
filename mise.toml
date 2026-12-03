@@ -1,0 +1,3 @@
+[tools]
+# The lint version .github/workflows pins, so `make lint` and CI run one golangci-lint.
+golangci-lint = "2.11.4"

@@ -1,0 +1,12 @@
+# Git hooks, run by lefthook. `make hooks` installs them into .git/hooks.
+pre-commit:
+  parallel: false
+  jobs:
+    - name: fmt
+      # the formatter rewrites the file, so the fixed copy is what the commit holds
+      run: make fmt
+      stage_fixed: true
+    - name: lint
+      run: make lint
+    - name: test
+      run: make test

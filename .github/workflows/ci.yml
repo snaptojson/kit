@@ -1,0 +1,33 @@
+name: ci
+
+# Every change proposed to main and every change landed on it. The gates are the ones
+# README.md documents, run through the same Makefile targets a developer runs.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      # The same command as `make lint`, with the version .golangci.yml targets.
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.11.4
+      - run: make test

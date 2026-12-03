@@ -1,0 +1,158 @@
+# golangci-lint configuration.
+#
+# The gate is: correctness the compiler does not catch, the resource a request can leak, the
+# security a mistake opens, and the size that makes a file unreadable. A finding is fixed, not
+# silenced: `//nolint` needs the linter name and a reason on the same line, and `nolintlint`
+# fails a stray one.
+#
+#   golangci-lint run          # lint, formatting included
+#   golangci-lint run --fix    # apply the fixers and the formatters
+#
+# The set below is the one all five snaptojson Go repositories share. A repository may add a
+# rule; none may remove one, or the same code passes in one service and fails in another.
+
+version: "2"
+
+run:
+  timeout: 10m
+  tests: true
+
+linters:
+  # errcheck, govet, ineffassign, staticcheck, unused.
+  default: standard
+  enable:
+    # Resources: a body, a row or a file left open is a leak under load.
+    - bodyclose
+    - rowserrcheck
+    - sqlclosecheck
+    # Context: a request without one cannot be cancelled or given a deadline, and one stored in
+    # a struct outlives the request that made it.
+    - noctx
+    - contextcheck
+    - containedctx
+    - fatcontext
+    # Errors: wrapping, comparison, and the swallow nobody meant.
+    - errorlint
+    - nilerr
+    - nilnesserr
+    - errchkjson
+    - errname
+    # Security.
+    - gosec
+    # Idioms this module targets, and the type assertion that panics.
+    - copyloopvar
+    - intrange
+    - usestdlibvars
+    - unconvert
+    - perfsprint
+    - modernize
+    - exptostd
+    - durationcheck
+    - makezero
+    - wastedassign
+    - musttag
+    - exhaustive
+    - recvcheck
+    - gocritic
+    - forcetypeassert
+    - reassign
+    - mirror
+    - predeclared
+    - nosprintfhostport
+    - gocheckcompilerdirectives
+    - gochecksumtype
+    - spancheck
+    # Size and shape: the rule that keeps a file readable six months later.
+    - funlen
+    - gocognit
+    - cyclop
+    - nestif
+    - maintidx
+    - dupl
+    - goconst
+    - mnd
+    - lll
+    - interfacebloat
+    - inamedparam
+    - grouper
+    - funcorder
+    # Boundaries: what this package may import, written down.
+    - depguard
+    # Naming, docs, tests.
+    - thelper
+    - unparam
+    - revive
+    - misspell
+    - nakedret
+    - nolintlint
+    - godot
+    - godoclint
+    - whitespace
+    - dupword
+    - tagalign
+    - testifylint
+    - tparallel
+    - usetesting
+    - nilnil
+    - importas
+  settings:
+    # A telemetry/debug key is a template (`"rl:cred:%s"`, `"%s_not_found"`), and the convention
+    # is fmt.Sprintf: concatenation reads as arithmetic on text.
+    perfsprint:
+      strconcat: false
+    # A function that no longer fits on a screen is two functions.
+    funlen:
+      lines: 60
+      statements: 40
+    gocognit:
+      min-complexity: 15
+    cyclop:
+      max-complexity: 12
+    maintidx:
+      under: 20
+    dupl:
+      threshold: 120
+    # 0, 1 and 2 are structure, not magic: a limit is the number that needs a name.
+    mnd:
+      ignored-numbers:
+        - "0"
+        - "1"
+        - "2"
+    lll:
+      line-length: 130
+    goconst:
+      min-len: 4
+      min-occurrences: 3
+    # A comment on a declaration is a sentence: it ends with a period.
+    godot:
+      scope: declarations
+      period: true
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+      allow-unused: false
+    interfacebloat:
+      max: 8
+    depguard:
+      rules:
+        main:
+          list-mode: strict
+          allow:
+            - $gostd
+            - github.com/snaptojson/kit
+            - github.com/go-playground/validator/v10
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      # Third-party imports, then this module's own packages.
+      local-prefixes:
+        - github.com/snaptojson/kit
+
+issues:
+  # Report everything: a truncated report hides the second half of the work.
+  max-issues-per-linter: 0
+  max-same-issues: 0
